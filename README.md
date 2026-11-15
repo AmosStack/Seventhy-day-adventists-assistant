@@ -1,4 +1,4 @@
-⛪ Seventh-day Adventist Church Smart Assistant
+Seventh-day Adventist Church Smart Assistant
 
 AI-Powered Biblical Knowledge and Church Information Assistant
 
