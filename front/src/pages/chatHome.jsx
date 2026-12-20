@@ -1,37 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 
 import {
-  BookOpen,
-  Sun,
-  Map,
-  GraduationCap,
-  Users,
-  MessageSquare,
-  Plus,
-  Globe,
-  Moon,
-  Settings,
-  CircleHelp,
-  Lock,
-  UserRound,
-  Paperclip,
-  Mic,
-  Send,
-  ArrowRight,
-  MoreHorizontal,
-  Menu,
-  X,
-  MapPin,
-  Navigation,
-  Loader2,
-  LocateFixed,
-  ExternalLink,
-  Church,
+  BookOpen, Sun, Map,
+  GraduationCap, Users,  MessageSquare, Plus,  Globe, Moon, Settings, CircleHelp, Lock,
+  UserRound, Paperclip, Mic, Send, ArrowRight, MoreHorizontal, Menu,
+  X, MapPin, Navigation, Loader2, LocateFixed, ExternalLink, Church,
   AlertCircle,
   Languages
 } from "lucide-react";
 
 import "./ChatHome.css";
+
+
+
 
 
 // ========================================
@@ -79,6 +60,8 @@ const topics = [
 // Set VITE_API_BASE_URL in your .env file.
 // Example: VITE_API_BASE_URL=http://localhost:8000
 
+
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
@@ -90,7 +73,7 @@ const API_BASE_URL =
 export default function ChatHome() {
 
   const [message, setMessage] = useState("");
-
+  const [conversationId, setConversationId] = useState(null);
   const [conversation, setConversation] = useState([]);
 
   const [darkMode, setDarkMode] = useState(false);
@@ -175,81 +158,70 @@ export default function ChatHome() {
   // GENERAL AI CHAT
   // ========================================
 
-  const sendMessage = async (text = message) => {
+    const sendMessage = async (question) => {
+    if (!question.trim() || loading) return;
 
-    const question = text.trim();
+    const userMessage = {
+        id: Date.now(),
+        role: "user",
+        text: question,
+    };
 
-    if (!question || loading) return;
-
-    addMessage("user", question);
-
-    setMessage("");
-
+    setConversation((previous) => [...previous, userMessage]);
     setLoading(true);
 
     try {
-
-      /*
-        BACKEND INTEGRATION
-
-        Expected endpoint:
-        POST /api/chat/
-
-        Expected request:
+        const response = await fetch(
+        `${API_BASE_URL}/api/chat/`,
         {
-          "message": "User question",
-          "language": "English"
+            method: "POST",
+            headers: {
+            "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+            message: question,
+            language: language,
+            conversation_id: conversationId,
+            }),
+        }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+        throw new Error(data.detail || "Unable to get AI response.");
         }
 
-        Expected response:
-        {
-          "response": "AI generated answer"
+        if (data.conversation_id) {
+        setConversationId(data.conversation_id);
         }
-      */
 
-      const response = await fetch(`${API_BASE_URL}/api/chat/`, {
-
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/json"
+        setConversation((previous) => [
+        ...previous,
+        {
+            id: Date.now() + 1,
+            role: "assistant",
+            text: data.response || data.answer,
+            sources: data.sources || [],
         },
-
-        body: JSON.stringify({
-          message: question,
-          language: language
-        })
-
-      });
-
-      if (!response.ok) {
-        throw new Error("Unable to connect to the assistant.");
-      }
-
-      const data = await response.json();
-
-      addMessage(
-        "assistant",
-        data.response || data.answer || "No response was returned."
-      );
+        ]);
 
     } catch (error) {
+        console.error("Chat API Error:", error);
 
-      addMessage(
-        "assistant",
-        "I'm currently unable to connect to the AI service. Please check your connection or try again later."
-      );
-
-      console.error("Chat error:", error);
+        setConversation((previous) => [
+        ...previous,
+        {
+            id: Date.now() + 1,
+            role: "assistant",
+            text: error.message || "Something went wrong. Please try again.",
+        },
+        ]);
 
     } finally {
-
-      setLoading(false);
-
+        setLoading(false);
     }
-
-  };
-
+    };
 
   // ========================================
   // SELECT SUGGESTED TOPIC
@@ -738,7 +710,10 @@ export default function ChatHome() {
     // File upload API integration will be added later.
 
   };
+  
 
+
+ 
 
   // ========================================
   // RENDER
