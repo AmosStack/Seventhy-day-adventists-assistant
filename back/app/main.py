@@ -1,6 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.database.connection import Base, engine
+from app.database import models
+
 from app.routers import chat, churches
 
 app = FastAPI(
@@ -22,6 +25,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+Base.metadata.create_all(bind=engine)
+
 # REGISTER ROUTERS
 
 app.include_router(
@@ -35,6 +40,7 @@ app.include_router(
     prefix="/api/churches",
     tags=["Church Discovery"]
 )
+
 
 
 @app.get("/")
